@@ -1,0 +1,16 @@
+rate-limiting:
+  enabled: true
+  mode: ENFORCE
+  fail-open: true
+  local-bucket:
+    enabled: false
+  default-rule:
+    capacity: 2
+    refill-rate: 2/min
+  skip:
+    paths:
+      - /health
+      - /actuator/**
+spring:
+  main:
+    allow-bean-definition-overriding: true
