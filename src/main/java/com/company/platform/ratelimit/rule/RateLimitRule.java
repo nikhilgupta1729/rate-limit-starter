@@ -102,20 +102,21 @@ public class RateLimitRule {
             return false;
         }
         
-        // For CLIENT, USER, IP: Check EXACT match FIRST
-        boolean exactMatch = identifier.equals(contextValue);
+        // For CLIENT, USER, IP: trim and case-insensitive match so headers like "Basic-Client" or " basic-client " match
+        String normalizedContext = contextValue != null ? contextValue.trim() : "";
+        boolean exactMatch = identifier.equalsIgnoreCase(normalizedContext);
         if (exactMatch) {
-            log.info("✅ EXACT MATCH: '{}' == '{}' (type={})", identifier, contextValue, type);
+            log.debug("EXACT MATCH: '{}' == '{}' (type={})", identifier, normalizedContext, type);
             return true;
         }
         
         // Check wildcard "all" ONLY if no exact match
         if ("all".equalsIgnoreCase(identifier)) {
-            log.info("⚠️  WILDCARD: 'all' matches '{}' (type={})", contextValue, type);
+            log.debug("WILDCARD: 'all' matches '{}' (type={})", normalizedContext, type);
             return true;
         }
         
-        log.debug("NO MATCH: identifier='{}' does not match contextValue='{}'", identifier, contextValue);
+        log.debug("NO MATCH: identifier='{}' does not match contextValue='{}'", identifier, normalizedContext);
         return false;
     }
     

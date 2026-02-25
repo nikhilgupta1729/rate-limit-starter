@@ -151,54 +151,54 @@ public class RateLimitRuleMatcher {
             }
         }
         
-        // Normalize CLIENT rules
+        // Normalize CLIENT rules (specific identifiers first, "all" wildcard last so exact match wins)
         if (properties.getClients() != null) {
+            List<RateLimitRule> clientRules = rulesByPriority.get(RulePriority.CLIENT);
             for (Map.Entry<String, GroupRuleConfig> entry : properties.getClients().entrySet()) {
-                String clientId = entry.getKey();
-                GroupRuleConfig config = entry.getValue();
-                
-                RateLimitRule rule = new RateLimitRule(
-                    RulePriority.CLIENT,
-                    clientId,
-                    config.getCapacity(),
-                    parseRefillRate(config.getRefillRate())
-                );
-                
-                rulesByPriority.get(RulePriority.CLIENT).add(rule);
+                if (!"all".equalsIgnoreCase(entry.getKey())) {
+                    GroupRuleConfig config = entry.getValue();
+                    clientRules.add(new RateLimitRule(RulePriority.CLIENT, entry.getKey(), config.getCapacity(), parseRefillRate(config.getRefillRate())));
+                }
+            }
+            for (Map.Entry<String, GroupRuleConfig> entry : properties.getClients().entrySet()) {
+                if ("all".equalsIgnoreCase(entry.getKey())) {
+                    GroupRuleConfig config = entry.getValue();
+                    clientRules.add(new RateLimitRule(RulePriority.CLIENT, entry.getKey(), config.getCapacity(), parseRefillRate(config.getRefillRate())));
+                }
             }
         }
         
-        // Normalize USER rules
+        // Normalize USER rules (specific identifiers first, "all" wildcard last)
         if (properties.getUsers() != null) {
+            List<RateLimitRule> userRules = rulesByPriority.get(RulePriority.USER);
             for (Map.Entry<String, GroupRuleConfig> entry : properties.getUsers().entrySet()) {
-                String userId = entry.getKey();
-                GroupRuleConfig config = entry.getValue();
-                
-                RateLimitRule rule = new RateLimitRule(
-                    RulePriority.USER,
-                    userId,
-                    config.getCapacity(),
-                    parseRefillRate(config.getRefillRate())
-                );
-                
-                rulesByPriority.get(RulePriority.USER).add(rule);
+                if (!"all".equalsIgnoreCase(entry.getKey())) {
+                    GroupRuleConfig config = entry.getValue();
+                    userRules.add(new RateLimitRule(RulePriority.USER, entry.getKey(), config.getCapacity(), parseRefillRate(config.getRefillRate())));
+                }
+            }
+            for (Map.Entry<String, GroupRuleConfig> entry : properties.getUsers().entrySet()) {
+                if ("all".equalsIgnoreCase(entry.getKey())) {
+                    GroupRuleConfig config = entry.getValue();
+                    userRules.add(new RateLimitRule(RulePriority.USER, entry.getKey(), config.getCapacity(), parseRefillRate(config.getRefillRate())));
+                }
             }
         }
         
-        // Normalize IP rules
+        // Normalize IP rules (specific identifiers first, "all" wildcard last)
         if (properties.getIps() != null) {
+            List<RateLimitRule> ipRules = rulesByPriority.get(RulePriority.IP);
             for (Map.Entry<String, IpRuleConfig> entry : properties.getIps().entrySet()) {
-                String ip = entry.getKey();
-                IpRuleConfig config = entry.getValue();
-                
-                RateLimitRule rule = new RateLimitRule(
-                    RulePriority.IP,
-                    ip,
-                    config.getCapacity(),
-                    parseRefillRate(config.getRefillRate())
-                );
-                
-                rulesByPriority.get(RulePriority.IP).add(rule);
+                if (!"all".equalsIgnoreCase(entry.getKey())) {
+                    IpRuleConfig config = entry.getValue();
+                    ipRules.add(new RateLimitRule(RulePriority.IP, entry.getKey(), config.getCapacity(), parseRefillRate(config.getRefillRate())));
+                }
+            }
+            for (Map.Entry<String, IpRuleConfig> entry : properties.getIps().entrySet()) {
+                if ("all".equalsIgnoreCase(entry.getKey())) {
+                    IpRuleConfig config = entry.getValue();
+                    ipRules.add(new RateLimitRule(RulePriority.IP, entry.getKey(), config.getCapacity(), parseRefillRate(config.getRefillRate())));
+                }
             }
         }
         

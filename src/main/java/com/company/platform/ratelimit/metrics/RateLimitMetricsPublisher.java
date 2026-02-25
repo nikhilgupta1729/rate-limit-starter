@@ -43,10 +43,14 @@ public class RateLimitMetricsPublisher {
     
     private final MeterRegistry meterRegistry;
     
+    /** When meterRegistry is null, all record* methods are no-ops so the filter can register without actuator. */
     public RateLimitMetricsPublisher(MeterRegistry meterRegistry) {
         this.meterRegistry = meterRegistry;
-        log.info("RateLimitMetricsPublisher initialized with registry: {}", 
-                meterRegistry.getClass().getSimpleName());
+        if (meterRegistry != null) {
+            log.info("RateLimitMetricsPublisher initialized with registry: {}", meterRegistry.getClass().getSimpleName());
+        } else {
+            log.debug("RateLimitMetricsPublisher initialized without MeterRegistry (metrics disabled)");
+        }
     }
     
     /**
@@ -55,11 +59,8 @@ public class RateLimitMetricsPublisher {
      * @param ruleType the type of rule that allowed the request
      */
     public void recordAllowed(RulePriority ruleType) {
-        if (ruleType == null) {
-            log.warn("RuleType is null, using UNKNOWN for metrics");
-            ruleType = RulePriority.DEFAULT;
-        }
-        
+        if (meterRegistry == null) return;
+        if (ruleType == null) ruleType = RulePriority.DEFAULT;
         List<Tag> tags = Arrays.asList(
             Tag.of(TAG_RULE_TYPE, ruleType.name()),
             Tag.of(TAG_DECISION, DECISION_ALLOWED)
@@ -81,11 +82,8 @@ public class RateLimitMetricsPublisher {
      * @param ruleType the type of rule that blocked the request
      */
     public void recordBlocked(RulePriority ruleType) {
-        if (ruleType == null) {
-            log.warn("RuleType is null, using UNKNOWN for metrics");
-            ruleType = RulePriority.DEFAULT;
-        }
-        
+        if (meterRegistry == null) return;
+        if (ruleType == null) ruleType = RulePriority.DEFAULT;
         List<Tag> tags = Arrays.asList(
             Tag.of(TAG_RULE_TYPE, ruleType.name()),
             Tag.of(TAG_DECISION, DECISION_BLOCKED)
@@ -108,15 +106,9 @@ public class RateLimitMetricsPublisher {
      * @param errorType the type of error (e.g., "connection", "timeout", "unknown")
      */
     public void recordRedisError(RulePriority ruleType, String errorType) {
-        if (ruleType == null) {
-            log.warn("RuleType is null, using DEFAULT for metrics");
-            ruleType = RulePriority.DEFAULT;
-        }
-        
-        if (errorType == null || errorType.isEmpty()) {
-            errorType = "unknown";
-        }
-        
+        if (meterRegistry == null) return;
+        if (ruleType == null) ruleType = RulePriority.DEFAULT;
+        if (errorType == null || errorType.isEmpty()) errorType = "unknown";
         List<Tag> tags = Arrays.asList(
             Tag.of(TAG_RULE_TYPE, ruleType.name()),
             Tag.of("error_type", errorType)
@@ -138,11 +130,8 @@ public class RateLimitMetricsPublisher {
      * @param ruleType the type of rule that was violated
      */
     public void recordMonitorViolation(RulePriority ruleType) {
-        if (ruleType == null) {
-            log.warn("RuleType is null, using DEFAULT for metrics");
-            ruleType = RulePriority.DEFAULT;
-        }
-        
+        if (meterRegistry == null) return;
+        if (ruleType == null) ruleType = RulePriority.DEFAULT;
         List<Tag> tags = Arrays.asList(
             Tag.of(TAG_RULE_TYPE, ruleType.name()),
             Tag.of(TAG_DECISION, "monitor_violation")

@@ -4,8 +4,7 @@ import com.company.platform.ratelimit.rule.RateLimitRule;
 import com.company.platform.ratelimit.rule.RequestContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
+
 import java.util.List;
 
 /**
@@ -25,22 +24,21 @@ import java.util.List;
  * This format is explicitly required by management and must not be changed.
  */
 public class RateLimitKeyResolver {
+
     private static final Logger log = LoggerFactory.getLogger(RateLimitKeyResolver.class);
-    
-    @Value("${spring.application.name:default-service}")
-    private String serviceName;
-    
+
+    private final String serviceName;
     private final List<RateLimitKeyStrategy> strategies;
-    
+
     /**
-     * Constructor with auto-wired strategies.
-     * Spring will automatically inject all beans implementing RateLimitKeyStrategy.
-     * 
-     * @param strategies list of available key resolution strategies
+     * Constructor. Strategies and serviceName are provided by RateLimitAutoConfiguration.
+     *
+     * @param strategies  list of available key resolution strategies
+     * @param serviceName application name for key prefix (e.g. from spring.application.name)
      */
-    @Autowired
-    public RateLimitKeyResolver(List<RateLimitKeyStrategy> strategies) {
+    public RateLimitKeyResolver(List<RateLimitKeyStrategy> strategies, String serviceName) {
         this.strategies = strategies;
+        this.serviceName = serviceName != null ? serviceName : "default-service";
         log.info("RateLimitKeyResolver initialized with {} strategies", strategies.size());
     }
     
@@ -75,15 +73,6 @@ public class RateLimitKeyResolver {
         // Fallback (should never happen if DefaultKeyStrategy exists)
         log.error("No strategy found for rule type: {}, using fallback", rule.getType());
         return serviceName + ":DEFAULT:all";
-    }
-    
-    /**
-     * Allows setting the service name programmatically (useful for testing).
-     * 
-     * @param serviceName the service name to use
-     */
-    public void setServiceName(String serviceName) {
-        this.serviceName = serviceName;
     }
     
     /**

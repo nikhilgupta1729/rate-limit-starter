@@ -41,6 +41,80 @@ rate-limit.refill-period-seconds=60
 mvn clean install
 ```
 
+## Deploy to Nexus
+
+- **SNAPSHOT** (e.g. `1.0.0-SNAPSHOT`) → dev: `http://nexus-dev.acko.in:8080/repository/maven-snapshots/`
+- **Release** (e.g. `1.0.0`) → prod: `https://nexus-prod.acko.in/repository/maven-releases/`
+
+**1. Add credentials in `~/.m2/settings.xml`:**
+
+```xml
+<settings>
+  <servers>
+    <server>
+      <id>release-dev</id>
+      <username>YOUR_NEXUS_USER</username>
+      <password>YOUR_NEXUS_PASSWORD</password>
+    </server>
+    <server>
+      <id>release</id>
+      <username>YOUR_NEXUS_USER</username>
+      <password>YOUR_NEXUS_PASSWORD</password>
+    </server>
+  </servers>
+</settings>
+```
+
+**2. Deploy (from `rate-limit-starter` directory):**
+
+```bash
+# Deploy SNAPSHOT to dev Nexus
+mvn clean deploy -Dmaven.test.skip=true
+```
+
+For a **release** version, set version first then deploy:
+
+```bash
+mvn versions:set -DnewVersion=1.0.0
+mvn clean deploy -Dmaven.test.skip=true
+```
+
+## Use in any service
+
+Add the repository (if not already present) and dependency to your service `pom.xml`:
+
+```xml
+<repositories>
+  <repository>
+    <id>release-dev</id>
+    <url>http://nexus-dev.acko.in:8080/repository/maven-releases/</url>
+    <releases><enabled>true</enabled></releases>
+    <snapshots><enabled>true</enabled></snapshots>
+  </repository>
+</repositories>
+
+<dependencies>
+  <dependency>
+    <groupId>com.example</groupId>
+    <artifactId>rate-limit-starter</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+  </dependency>
+</dependencies>
+```
+
+For **SNAPSHOT** from dev Nexus, also add the snapshots repo (or a repo group that includes it):
+
+```xml
+<repository>
+  <id>release-dev</id>
+  <url>http://nexus-dev.acko.in:8080/repository/maven-snapshots/</url>
+  <snapshots><enabled>true</enabled></snapshots>
+  <releases><enabled>false</enabled></releases>
+</repository>
+```
+
+Then configure `rate-limiting.*` in your `application.yml` (see project docs). No custom Java config needed when using the starter’s Redis auto-config.
+
 ## License
 
 This project is licensed under the Apache License 2.0.

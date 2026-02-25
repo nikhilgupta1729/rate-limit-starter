@@ -7,7 +7,6 @@ import io.github.bucket4j.BucketConfiguration;
 import io.github.bucket4j.ConsumptionProbe;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 
 import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
@@ -37,22 +36,22 @@ public class TwoLevelBucketManager {
     
     // Local in-memory bucket cache
     private final ConcurrentMap<String, LocalBucket> localBuckets = new ConcurrentHashMap<>();
-    
-    @Value("${rate-limiting.local-bucket.enabled:true}")
-    private boolean localBucketEnabled;
-    
-    @Value("${rate-limiting.local-bucket.sync-interval-ms:1000}")
-    private long syncIntervalMs;
-    
+    private final boolean localBucketEnabled;
+    private final long syncIntervalMs;
+
     public TwoLevelBucketManager(
             BucketManager distributedBucketManager,
             BucketConfigurationFactory configFactory,
-            RateLimitProperties properties) {
+            RateLimitProperties properties,
+            boolean localBucketEnabled,
+            long syncIntervalMs) {
         this.distributedBucketManager = distributedBucketManager;
         this.configFactory = configFactory;
         this.properties = properties;
-        
-        log.info("TwoLevelBucketManager initialized: localBucketEnabled={}, syncIntervalMs={}", 
+        this.localBucketEnabled = localBucketEnabled;
+        this.syncIntervalMs = syncIntervalMs;
+
+        log.info("TwoLevelBucketManager initialized: localBucketEnabled={}, syncIntervalMs={}",
                 localBucketEnabled, syncIntervalMs);
     }
     
@@ -189,20 +188,16 @@ public class TwoLevelBucketManager {
     }
     
     /**
-     * Sets whether local buckets are enabled (useful for testing).
-     * 
-     * @param enabled true to enable local buckets
+     * Gets whether local buckets are enabled.
      */
-    public void setLocalBucketEnabled(boolean enabled) {
-        this.localBucketEnabled = enabled;
+    public boolean isLocalBucketEnabled() {
+        return localBucketEnabled;
     }
-    
+
     /**
-     * Sets the sync interval in milliseconds (useful for testing).
-     * 
-     * @param syncIntervalMs sync interval in milliseconds
+     * Gets the sync interval in milliseconds.
      */
-    public void setSyncIntervalMs(long syncIntervalMs) {
-        this.syncIntervalMs = syncIntervalMs;
+    public long getSyncIntervalMs() {
+        return syncIntervalMs;
     }
 }

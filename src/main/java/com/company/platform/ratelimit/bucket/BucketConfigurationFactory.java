@@ -6,20 +6,23 @@ import io.github.bucket4j.BucketConfiguration;
 import io.github.bucket4j.Refill;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 
 import java.time.Duration;
 
 /**
  * Factory for creating Bucket4j configurations from rate limit rules.
  * Handles bucket configuration and TTL calculation.
+ * minimumTtlSeconds is injected via constructor by auto-configuration.
  */
 public class BucketConfigurationFactory {
-    
+
     private static final Logger log = LoggerFactory.getLogger(BucketConfigurationFactory.class);
-    
-    @Value("${rate-limiting.bucket.minimum-ttl-seconds:60}")
-    private long minimumTtlSeconds;
+
+    private final long minimumTtlSeconds;
+
+    public BucketConfigurationFactory(long minimumTtlSeconds) {
+        this.minimumTtlSeconds = minimumTtlSeconds;
+    }
     
     /**
      * Creates a Bucket4j configuration from a rate limit rule.
@@ -78,15 +81,6 @@ public class BucketConfigurationFactory {
                 ttl, refillDuration, minimumTtl);
         
         return ttl;
-    }
-    
-    /**
-     * Sets the minimum TTL in seconds (useful for testing).
-     * 
-     * @param minimumTtlSeconds minimum TTL in seconds
-     */
-    public void setMinimumTtlSeconds(long minimumTtlSeconds) {
-        this.minimumTtlSeconds = minimumTtlSeconds;
     }
     
     /**

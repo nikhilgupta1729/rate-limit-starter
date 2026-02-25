@@ -39,10 +39,10 @@ public class RateLimitProperties {
     
     /**
      * Client-specific rate limit rules.
-     * Key: Client identifier
-     * Value: Rate limit configuration for that client
+     * Key: Client identifier (e.g. premium-client, basic-client).
+     * LinkedHashMap preserves YAML order so specific clients are checked before "all".
      */
-    private Map<String, GroupRuleConfig> clients = new HashMap<>();
+    private Map<String, GroupRuleConfig> clients = new LinkedHashMap<>();
     
     /**
      * User-specific rate limit rules.
@@ -72,7 +72,15 @@ public class RateLimitProperties {
      * Configuration for paths to skip from rate limiting.
      */
     private SkipConfig skip = new SkipConfig();
-    
+
+    /**
+     * Filter order for RateLimitFilter. Lower value = runs earlier.
+     * Default 0 so the filter runs after Spring Security (order -100), allowing JWT client_id
+     * to be available for client-level rate limiting (e.g. clients."all"). Set to a low value
+     * (e.g. Integer.MIN_VALUE) to run before security if you do not use JWT for client identity.
+     */
+    private int filterOrder = 0;
+
     public RateLimitProperties() {
     }
     
@@ -162,5 +170,13 @@ public class RateLimitProperties {
     
     public void setSkip(SkipConfig skip) {
         this.skip = skip;
+    }
+
+    public int getFilterOrder() {
+        return filterOrder;
+    }
+
+    public void setFilterOrder(int filterOrder) {
+        this.filterOrder = filterOrder;
     }
 }

@@ -8,12 +8,8 @@ import io.github.bucket4j.ConsumptionProbe;
 import io.github.bucket4j.distributed.proxy.ProxyManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.function.Supplier;
 
 /**
  * Manages rate limit buckets using Bucket4j ProxyManager with Redis backend.
@@ -22,27 +18,26 @@ import java.util.function.Supplier;
  * - Create/fetch buckets by key
  * - Consume tokens (tryConsume)
  * - Return remaining tokens
- * - Support fail-open/fail-closed modes
+ * - Support fail-open/fail-closed modes (injected via constructor by auto-configuration).
  */
-@ConditionalOnProperty(prefix = "rate-limiting", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class BucketManager {
-    
+
     private static final Logger log = LoggerFactory.getLogger(BucketManager.class);
-    
+
     private final ProxyManager<byte[]> proxyManager;
     private final BucketConfigurationFactory configFactory;
     private final RateLimitProperties properties;
-    
-    @Value("${rate-limiting.fail-open:true}")
-    private boolean failOpen;
-    
+    private final boolean failOpen;
+
     public BucketManager(
             ProxyManager<byte[]> proxyManager,
             BucketConfigurationFactory configFactory,
-            RateLimitProperties properties) {
+            RateLimitProperties properties,
+            boolean failOpen) {
         this.proxyManager = proxyManager;
         this.configFactory = configFactory;
         this.properties = properties;
+        this.failOpen = failOpen;
     }
     
     /**
@@ -129,17 +124,8 @@ public class BucketManager {
     }
     
     /**
-     * Sets the fail-open flag (useful for testing).
-     * 
-     * @param failOpen true for fail-open, false for fail-closed
-     */
-    public void setFailOpen(boolean failOpen) {
-        this.failOpen = failOpen;
-    }
-    
-    /**
      * Gets the fail-open flag.
-     * 
+     *
      * @return true if fail-open is enabled
      */
     public boolean isFailOpen() {
