@@ -79,12 +79,12 @@ public class RateLimitRule {
             return false;
         }
         
-        // For API rules, normalize both sides for matching
+        // For API rules: use normalized comparison (trim, trailing slash) - preserves slashes for bracket notation
         if (type == RulePriority.API) {
             // Check exact match first (before "all")
             if (!("all".equalsIgnoreCase(identifier))) {
-                String normalizedIdentifier = normalizeApiPath(identifier);
-                String normalizedContext = normalizeApiPath(contextValue);
+                String normalizedIdentifier = normalizeApiForMatching(identifier);
+                String normalizedContext = normalizeApiForMatching(contextValue);
                 boolean matches = normalizedIdentifier.equals(normalizedContext);
                 log.debug("API EXACT: identifier='{}' vs context='{}' → {}", 
                         normalizedIdentifier, normalizedContext, matches);
@@ -121,15 +121,16 @@ public class RateLimitRule {
     }
     
     /**
-     * Normalizes API path for matching.
-     * Removes ALL slashes and converts to lowercase to match Spring Boot's property normalization.
+     * Normalizes API for matching. Preserves slashes for bracket notation keys.
+     * Trim, remove trailing slash, strip query params for consistent comparison.
      */
-    private String normalizeApiPath(String path) {
-        if (path == null || path.isEmpty()) {
-            return path;
-        }
-        // Remove ALL slashes (Spring Boot removes all special chars including slashes)
-        return path.replace("/", "").toLowerCase();
+    private String normalizeApiForMatching(String api) {
+        if (api == null || api.isEmpty()) return "";
+        api = api.trim();
+        int q = api.indexOf('?');
+        if (q >= 0) api = api.substring(0, q).trim();
+        if (api.endsWith("/") && api.length() > 1) api = api.substring(0, api.length() - 1);
+        return api;
     }
     
     public RulePriority getType() {

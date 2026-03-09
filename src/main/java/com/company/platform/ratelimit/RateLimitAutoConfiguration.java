@@ -203,6 +203,7 @@ public class RateLimitAutoConfiguration {
     @Bean
     @ConditionalOnBean({TwoLevelBucketManager.class, RateLimitMetricsPublisher.class})
     @ConditionalOnMissingBean(name = "rateLimitFilterRegistration")
+    @ConditionalOnProperty(prefix = "rate-limiting", name = "use-interceptor", havingValue = "false")
     public FilterRegistrationBean<RateLimitFilter> rateLimitFilterRegistration(
             RateLimitProperties properties,
             RequestContextExtractor contextExtractor,

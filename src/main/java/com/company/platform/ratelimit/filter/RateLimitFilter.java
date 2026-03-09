@@ -50,6 +50,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final String HEADER_RATE_LIMIT_REMAINING = "X-RateLimit-Remaining";
     private static final String HEADER_RATE_LIMIT_LIMIT = "X-RateLimit-Limit";
     private static final String HEADER_RATE_LIMIT_KEY = "X-RateLimit-Key";
+    private static final String HEADER_RATE_LIMIT_RULE = "X-RateLimit-Rule";
     private static final String HEADER_RATE_LIMIT_APPLIED = "X-RateLimit-Applied";
     
     private final RateLimitProperties properties;
@@ -175,7 +176,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (mode == Mode.MONITOR) {
             // MONITOR mode: Log + metric, but allow request
             log.warn("RATE_LIMIT_MONITOR_VIOLATION clientId={} api={} ip={} userId={} ruleName={} remaining={} retryAfter={}s",
-                    ctx.getClientId(), ctx.getMethod() + " " + ctx.getApi(), ctx.getIp(), ctx.getUserId(),
+                    ctx.getClientId(), ctx.getApi(), ctx.getIp(), ctx.getUserId(),
                     rule.getType() + ":" + rule.getIdentifier(), result.getRemainingTokens(), result.getRetryAfterSeconds());
             
             // Record both monitor violation AND allowed (since we're allowing it)
@@ -188,7 +189,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         } else {
             // ENFORCE mode: Block request with 429
             log.warn("RATE_LIMIT_BLOCKED clientId={} api={} ip={} userId={} ruleName={} remaining={} retryAfter={}s",
-                    ctx.getClientId(), ctx.getMethod() + " " + ctx.getApi(), ctx.getIp(), ctx.getUserId(),
+                    ctx.getClientId(), ctx.getApi(), ctx.getIp(), ctx.getUserId(),
                     rule.getType() + ":" + rule.getIdentifier(), result.getRemainingTokens(), result.getRetryAfterSeconds());
             
             metricsPublisher.recordBlocked(rule.getType());
@@ -225,17 +226,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
         response.setHeader(HEADER_RATE_LIMIT_APPLIED, "true");
         response.setHeader(HEADER_RATE_LIMIT_LIMIT, String.valueOf(rule.getCapacity()));
         response.setHeader(HEADER_RATE_LIMIT_REMAINING, String.valueOf(result.getRemainingTokens()));
+        response.setHeader(HEADER_RATE_LIMIT_RULE, rule.getType() + ":" + (rule.getIdentifier() != null ? rule.getIdentifier() : "default"));
         if (key != null) {
             response.setHeader(HEADER_RATE_LIMIT_KEY, key);
         }
     }
     
-    /** Build API identifier for New Relic (method + " " + uri). */
+    /** Build API identifier for New Relic. api already stores "METHOD path" (e.g. GET /api/v1/users/kycstatus). */
     private static String buildApiName(RequestContext ctx) {
         if (ctx == null) return "unknown";
-        String method = ctx.getMethod() != null ? ctx.getMethod() : "";
-        String api = ctx.getApi() != null ? ctx.getApi() : "";
-        return (method + " " + api).trim().isEmpty() ? "unknown" : (method + " " + api).trim();
+        String api = ctx.getApi();
+        return (api != null && !api.isBlank()) ? api.trim() : "unknown";
     }
     
     @Override

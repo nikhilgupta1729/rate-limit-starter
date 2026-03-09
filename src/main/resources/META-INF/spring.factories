@@ -1,3 +1,5 @@
 org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
 com.company.platform.ratelimit.RedisProxyManagerAutoConfiguration,\
-com.company.platform.ratelimit.RateLimitAutoConfiguration
+com.company.platform.ratelimit.RateLimitAutoConfiguration,\
+com.company.platform.ratelimit.RateLimitInterceptorAutoConfiguration,\
+com.company.platform.ratelimit.config.RateLimitWebMvcConfigurer

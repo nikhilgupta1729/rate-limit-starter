@@ -130,24 +130,22 @@ public class RateLimitRuleMatcher {
             rulesByPriority.put(priority, new ArrayList<>());
         }
         
-        // Normalize API rules
+        // Normalize API rules - specific APIs first, "all" wildcard last (so exact match wins)
         if (properties.getApis() != null) {
+            List<RateLimitRule> apiRules = rulesByPriority.get(RulePriority.API);
             for (Map.Entry<String, ApiRuleConfig> entry : properties.getApis().entrySet()) {
-                String apiPath = entry.getKey();
-                ApiRuleConfig config = entry.getValue();
-                
-                // Normalize API path - Spring Boot may have already normalized it
-                // Ensure consistent format for matching
-                String normalizedApiPath = normalizeApiPath(apiPath);
-                
-                RateLimitRule rule = new RateLimitRule(
-                    RulePriority.API,
-                    normalizedApiPath,
-                    config.getCapacity(),
-                    parseRefillRate(config.getRefillRate())
-                );
-                
-                rulesByPriority.get(RulePriority.API).add(rule);
+                if (!"all".equalsIgnoreCase(stripBrackets(entry.getKey()))) {
+                    String apiKey = entry.getKey();
+                    ApiRuleConfig config = entry.getValue();
+                    String identifier = stripBrackets(apiKey);
+                    apiRules.add(new RateLimitRule(RulePriority.API, identifier, config.getCapacity(), parseRefillRate(config.getRefillRate())));
+                }
+            }
+            for (Map.Entry<String, ApiRuleConfig> entry : properties.getApis().entrySet()) {
+                if ("all".equalsIgnoreCase(stripBrackets(entry.getKey()))) {
+                    ApiRuleConfig config = entry.getValue();
+                    apiRules.add(new RateLimitRule(RulePriority.API, "all", config.getCapacity(), parseRefillRate(config.getRefillRate())));
+                }
             }
         }
         
@@ -216,27 +214,14 @@ public class RateLimitRuleMatcher {
         }
     }
     
-    /**
-     * Normalizes API path for consistent matching.
-     * Removes ALL slashes and converts to lowercase to match Spring Boot's property normalization.
-     * 
-     * Spring Boot's ConfigurationProperties removes all special characters from map keys,
-     * so we normalize both the configured rule and incoming request for matching.
-     * 
-     * Examples:
-     * "/api/orders" → "apiorders"
-     * "/API/Orders/" → "apiorders"
-     * "api-orders" → "api-orders"
-     * 
-     * @param apiPath the API path to normalize
-     * @return normalized API path
-     */
-    private String normalizeApiPath(String apiPath) {
-        if (apiPath == null || apiPath.isEmpty()) {
-            return apiPath;
+    /** Strips leading [ and trailing ] from key if present (bracket notation). */
+    private static String stripBrackets(String key) {
+        if (key == null || key.isEmpty()) return key;
+        key = key.trim();
+        if (key.startsWith("[") && key.endsWith("]") && key.length() > 2) {
+            return key.substring(1, key.length() - 1).trim();
         }
-        // Remove ALL slashes to match Spring Boot's normalization
-        return apiPath.replace("/", "").toLowerCase();
+        return key;
     }
     
     /**

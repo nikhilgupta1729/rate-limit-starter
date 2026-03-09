@@ -2,6 +2,7 @@ package com.company.platform.ratelimit.rule;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.servlet.HandlerMapping;
 
 import javax.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
@@ -41,8 +42,8 @@ public class RequestContextExtractor {
             return new RequestContext(null, null, null, null, null);
         }
 
-        String api = extractApi(request);
         String method = extractMethod(request);
+        String api = extractApi(request, method);
         String clientId = resolveClientId(request);
         String userId = extractUserId(request);
         String ip = extractIp(request);
@@ -185,19 +186,45 @@ public class RequestContextExtractor {
     }
 
     /**
-     * Extracts the API path from the request.
-     * Returns the request URI (e.g., "/api/orders", "/api/users/123").
+     * Extracts the API identifier for rate limit rule matching.
+     * Uses HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE when available (set by DispatcherServlet
+     * after handler resolution), so route patterns like /api/v1/users/{id} match config keys.
+     * Fallback to request URI when attribute is null (e.g. Filter runs before DispatcherServlet).
+     * <p>
+     * Returns "METHOD path" (e.g. "GET /api/v1/users/kycstatus") for matching YAML keys
+     * that use bracket notation: "[GET /api/v1/users/kycstatus]".
      */
-    private String extractApi(HttpServletRequest request) {
-        String uri = request.getRequestURI();
-
-        // Remove context path if present
-        String contextPath = request.getContextPath();
-        if (contextPath != null && !contextPath.isEmpty() && uri.startsWith(contextPath)) {
-            uri = uri.substring(contextPath.length());
+    private String extractApi(HttpServletRequest request, String method) {
+        String path = null;
+        Object patternAttr = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        if (patternAttr instanceof String) {
+            path = (String) patternAttr;
+            log.debug("Using BEST_MATCHING_PATTERN_ATTRIBUTE: {}", path);
         }
+        if (path == null || path.isEmpty()) {
+            path = request.getRequestURI();
+            if (path != null) {
+                String contextPath = request.getContextPath();
+                if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
+                    path = path.substring(contextPath.length());
+                }
+            }
+            log.debug("Fallback to request URI (pattern attribute null): {}", path);
+        }
+        path = normalizeApiPath(path);
+        return (method != null ? method : "").trim() + " " + (path != null ? path : "").trim();
+    }
 
-        return uri;
+    /**
+     * Normalizes path: trim, remove trailing slash, strip query string.
+     */
+    private static String normalizeApiPath(String path) {
+        if (path == null || path.isEmpty()) return "";
+        path = path.trim();
+        int q = path.indexOf('?');
+        if (q >= 0) path = path.substring(0, q).trim();
+        if (path.endsWith("/") && path.length() > 1) path = path.substring(0, path.length() - 1);
+        return path;
     }
 
     /**
